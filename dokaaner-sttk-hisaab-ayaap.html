@@ -1,0 +1,1041 @@
+<!doctype html>
+<html lang="bn">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>দোকানের স্টক হিসাব অ্যাপ</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #f2f5f1;
+        --surface: #ffffff;
+        --surface-2: #eaf0e8;
+        --ink: #182420;
+        --muted: #5a6a61;
+        --line: #d7e0d6;
+        --accent: #157347;
+        --accent-dark: #0f5a36;
+        --accent-soft: #e2f2e7;
+        --gold: #b97e10;
+        --gold-soft: #fdf3dd;
+        --danger: #b3372c;
+        --danger-soft: #fbe9e6;
+        --info: #1d5fae;
+        --info-soft: #e5eefb;
+        --shadow: 0 1px 3px rgba(24, 36, 32, .08), 0 4px 14px rgba(24, 36, 32, .05);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f1512;
+          --surface: #18211c;
+          --surface-2: #1f2b24;
+          --ink: #e9f1ea;
+          --muted: #9db3a5;
+          --line: #2c3d33;
+          --accent: #3cb179;
+          --accent-dark: #5cc48e;
+          --accent-soft: #173828;
+          --gold: #e0aa3e;
+          --gold-soft: #38300f;
+          --danger: #ef8577;
+          --danger-soft: #3d1f1a;
+          --info: #7db1ec;
+          --info-soft: #1c2f47;
+          --shadow: 0 1px 3px rgba(0,0,0,.4), 0 4px 14px rgba(0,0,0,.25);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Hind Siliguri", "Noto Sans Bengali", system-ui, sans-serif;
+        line-height: 1.55;
+      }
+      button, select, input, textarea { font: inherit; color: inherit; }
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]), .file-label {
+        min-height: 2.5rem;
+      }
+      .wrap { max-width: 1180px; margin: 0 auto; padding: 20px 16px 56px; }
+
+      /* ---------- Head ---------- */
+      .head { padding: 10px 0 4px; }
+      .head h1 { font-size: clamp(1.7rem, 4.5vw, 2.5rem); line-height: 1.2; margin: 0 0 6px; font-weight: 700; }
+      .head h1 .accent { color: var(--accent); }
+      .head p { margin: 0; color: var(--muted); max-width: 62ch; font-size: 1.02rem; }
+      .steps { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; padding: 0; list-style: none; }
+      .steps li {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
+        padding: 6px 14px 6px 8px; font-size: .92rem; display: flex; align-items: center; gap: 8px;
+      }
+      .steps .n {
+        background: var(--accent); color: #fff; width: 24px; height: 24px; border-radius: 50%;
+        display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: .85rem; flex: none;
+      }
+      @media (prefers-color-scheme: dark) { .steps .n { color: #0c1710; } }
+
+      /* ---------- Backup bar ---------- */
+      .backup-bar {
+        margin-top: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+        box-shadow: var(--shadow); padding: 14px 16px;
+        display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+      }
+      .backup-bar .lbl { font-weight: 600; margin-right: 2px; }
+      .backup-bar .note { flex-basis: 100%; color: var(--muted); font-size: .9rem; margin: 2px 0 0; }
+      .btn {
+        appearance: none; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+        border-radius: 9px; padding: 8px 16px; cursor: pointer; font-weight: 600; font-size: .95rem;
+        display: inline-flex; align-items: center; gap: 7px; text-decoration: none;
+      }
+      .btn:hover { border-color: var(--accent); }
+      .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+      .btn.primary:hover { background: var(--accent-dark); }
+      @media (prefers-color-scheme: dark) { .btn.primary { color: #0c1710; } .btn.primary:hover { color: #0c1710; } }
+      .btn.small { padding: 5px 12px; font-size: .88rem; min-height: 2.25rem; }
+      .btn.danger-ghost { color: var(--danger); }
+      .btn.danger-ghost:hover { border-color: var(--danger); }
+      .btn:disabled { opacity: .45; cursor: not-allowed; }
+      .file-label { cursor: pointer; }
+      .file-label input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+
+      /* ---------- Stats ---------- */
+      .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 18px; }
+      @media (min-width: 860px) { .stats { grid-template-columns: repeat(4, 1fr); } }
+      .stat {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow);
+        padding: 16px; border-top: 4px solid var(--accent);
+      }
+      .stat.gold { border-top-color: var(--gold); }
+      .stat.blue { border-top-color: var(--info); }
+      .stat.red { border-top-color: var(--danger); }
+      .stat .k { color: var(--muted); font-size: .92rem; margin: 0 0 2px; }
+      .stat .v { font-size: clamp(1.35rem, 3.4vw, 1.8rem); font-weight: 700; margin: 0; line-height: 1.25; }
+      .stat .s { color: var(--muted); font-size: .86rem; margin: 2px 0 0; }
+
+      /* ---------- Alerts ---------- */
+      .alert-box {
+        margin-top: 16px; border-radius: 12px; padding: 14px 16px; display: none;
+        background: var(--gold-soft); border: 1px solid var(--gold);
+      }
+      .alert-box.show { display: block; }
+      .alert-box h2 { margin: 0 0 6px; font-size: 1.05rem; color: var(--gold); display: flex; align-items: center; gap: 8px; }
+      .alert-box ul { margin: 0; padding: 0; list-style: none; }
+      .alert-box li { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 7px 0; border-top: 1px dashed var(--line); }
+      .alert-box li:first-child { border-top: 0; }
+      .alert-box .stock-now { font-weight: 700; }
+      .alert-box .out { color: var(--danger); font-weight: 700; }
+
+      /* ---------- Layout ---------- */
+      .layout { display: grid; gap: 16px; margin-top: 18px; align-items: start; }
+      @media (min-width: 960px) { .layout { grid-template-columns: 380px 1fr; } }
+      .card {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+        box-shadow: var(--shadow); padding: 18px;
+      }
+      .card + .card { margin-top: 16px; }
+      .card h2 { margin: 0 0 4px; font-size: 1.15rem; display: flex; align-items: center; gap: 9px; }
+      .card h2 svg { flex: none; }
+      .card .sub { color: var(--muted); font-size: .92rem; margin: 0 0 14px; }
+      section.block { margin-top: 22px; }
+      section.block > h2 { font-size: 1.3rem; margin: 0 0 12px; }
+
+      /* ---------- Forms ---------- */
+      .field { margin-bottom: 12px; }
+      .field label { display: block; font-weight: 600; font-size: .93rem; margin-bottom: 5px; }
+      .field label .req { color: var(--danger); }
+      .field input, .field select, .field textarea {
+        width: 100%; border: 1px solid var(--line); border-radius: 9px; background: var(--surface);
+        padding: 9px 12px; font-size: 1rem;
+      }
+      .field input:focus, .field select:focus, .field textarea:focus, .btn:focus-visible, button:focus-visible {
+        outline: 2px solid var(--accent); outline-offset: 1px;
+      }
+      .field .hint { color: var(--muted); font-size: .85rem; margin-top: 4px; }
+      .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .form-err { display: none; background: var(--danger-soft); color: var(--danger); border-radius: 9px; padding: 9px 12px; font-size: .92rem; margin-bottom: 12px; }
+      .form-err.show { display: block; }
+      .form-ok { display: none; background: var(--accent-soft); color: var(--accent-dark); border-radius: 9px; padding: 9px 12px; font-size: .92rem; margin-bottom: 12px; }
+      @media (prefers-color-scheme: dark) { .form-ok { color: var(--accent); } }
+      .form-ok.show { display: block; }
+      .stock-now-line { background: var(--surface-2); border-radius: 9px; padding: 9px 12px; font-size: .93rem; margin-bottom: 12px; display: none; }
+      .stock-now-line.show { display: block; }
+
+      /* ---------- Product list ---------- */
+      .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+      .toolbar .search { flex: 1 1 200px; }
+      .toolbar input, .toolbar select {
+        width: 100%; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); padding: 9px 12px;
+      }
+      .toolbar .f { flex: 1 1 130px; }
+      .plist { display: grid; gap: 10px; }
+      .pitem {
+        border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: var(--surface);
+        display: grid; gap: 8px;
+      }
+      .pitem.low { border-color: var(--gold); background: linear-gradient(0deg, var(--gold-soft), var(--gold-soft)) no-repeat; background-size: 100% 100%; background-blend-mode: normal; }
+      .pitem.out { border-color: var(--danger); }
+      .pitem .top { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; justify-content: space-between; }
+      .pitem .name { font-weight: 700; font-size: 1.06rem; }
+      .pitem .code { color: var(--muted); font-size: .85rem; }
+      .badge { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: .8rem; font-weight: 600; }
+      .badge.cat { background: var(--surface-2); color: var(--ink); }
+      .badge.ok { background: var(--accent-soft); color: var(--accent-dark); }
+      @media (prefers-color-scheme: dark) { .badge.ok { color: var(--accent); } }
+      .badge.low { background: var(--gold-soft); color: var(--gold); }
+      .badge.out { background: var(--danger-soft); color: var(--danger); }
+      .badge.sale { background: var(--accent-soft); color: var(--accent-dark); }
+      .badge.buy { background: var(--info-soft); color: var(--info); }
+      .badge.adj { background: var(--gold-soft); color: var(--gold); }
+      @media (prefers-color-scheme: dark) { .badge.sale { color: var(--accent); } }
+      .pitem .nums { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--muted); font-size: .92rem; }
+      .pitem .nums b { color: var(--ink); }
+      .pitem .stockline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+      .pitem .stockbig { font-size: 1.15rem; font-weight: 700; }
+      .pitem .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+      .bar { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+      .bar > i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+      .bar > i.warn { background: var(--gold); }
+      .bar > i.bad { background: var(--danger); }
+      .empty {
+        border: 1.5px dashed var(--line); border-radius: 12px; padding: 28px 18px; text-align: center; color: var(--muted);
+      }
+      .empty p { margin: 0 0 6px; }
+      .empty .big { font-size: 1.05rem; color: var(--ink); font-weight: 600; }
+
+      /* ---------- History ---------- */
+      .hlist { display: grid; gap: 8px; }
+      .hitem {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 11px 14px;
+        display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center;
+      }
+      .hitem .d { color: var(--muted); font-size: .88rem; }
+      .hitem .p { font-weight: 600; }
+      .hitem .amt { margin-left: auto; font-weight: 700; }
+      .hitem .profit { color: var(--accent-dark); font-size: .9rem; font-weight: 600; }
+      @media (prefers-color-scheme: dark) { .hitem .profit { color: var(--accent); } }
+      .hitem .note { flex-basis: 100%; color: var(--muted); font-size: .88rem; }
+      .icon-btn {
+        border: 1px solid var(--line); background: var(--surface); border-radius: 8px; cursor: pointer;
+        padding: 4px 10px; font-size: .85rem; color: var(--danger); font-weight: 600; min-height: 2.25rem;
+      }
+
+      /* ---------- Report ---------- */
+      .report-grid { display: grid; gap: 16px; }
+      @media (min-width: 860px) { .report-grid { grid-template-columns: 1.2fr 1fr; } }
+      .catrow { margin-bottom: 12px; }
+      .catrow .r { display: flex; justify-content: space-between; gap: 10px; font-size: .95rem; margin-bottom: 4px; }
+      .catrow .r b { font-weight: 700; }
+      .sumlist { margin: 0; padding: 0; list-style: none; }
+      .sumlist li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+      .sumlist li:first-child { border-top: 0; padding-top: 0; }
+      .sumlist .v { font-weight: 700; white-space: nowrap; }
+
+      footer { margin-top: 30px; color: var(--muted); font-size: .9rem; text-align: center; }
+
+      /* ---------- Modal & toast ---------- */
+      .modal-veil {
+        position: fixed; inset: 0; background: rgba(10, 18, 13, .55); display: none;
+        align-items: center; justify-content: center; padding: 18px; z-index: 50;
+      }
+      .modal-veil.show { display: flex; }
+      .modal { background: var(--surface); color: var(--ink); border-radius: 14px; max-width: 420px; width: 100%; padding: 20px; box-shadow: var(--shadow); }
+      .modal h3 { margin: 0 0 8px; font-size: 1.1rem; }
+      .modal p { margin: 0 0 16px; color: var(--muted); }
+      .modal .row { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+      .btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+      .toast {
+        position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(20px);
+        background: var(--ink); color: var(--bg); padding: 11px 20px; border-radius: 999px; font-weight: 600;
+        opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 60; max-width: 92vw; text-align: center;
+      }
+      .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+      @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="head">
+        <h1>দোকানের <span class="accent">স্টক হিসাব</span></h1>
+        <p>ছোট দোকানের পণ্য, স্টক, ক্রয়–বিক্রি আর মুনাফার হিসাব এক জায়গায়। কোন পণ্য কতটা আছে, কোনটা শেষ হওয়ার পথে, আর স্টকে মোট কত টাকার মাল আছে — সব এক নজরে।</p>
+        <ol class="steps">
+          <li><span class="n">১</span> পণ্য যোগ করো</li>
+          <li><span class="n">২</span> ক্রয়–বিক্রি রেকর্ড করো</li>
+          <li><span class="n">৩</span> কম স্টক দেখে আবার অর্ডার দাও</li>
+          <li><span class="n">৪</span> ব্যাকআপ ডাউনলোড করে রাখো</li>
+        </ol>
+      </header>
+
+      <div class="backup-bar" aria-label="ব্যাকআপ ও এক্সপোর্ট">
+        <span class="lbl">ডেটা সংরক্ষণ:</span>
+        <button class="btn primary" id="btnBackup" type="button">ব্যাকআপ ডাউনলোড (JSON)</button>
+        <button class="btn" id="btnRestore" type="button">ব্যাকআপ রিস্টোর</button>
+        <button class="btn" id="btnCsvProducts" type="button">পণ্যের তালিকা (CSV)</button>
+        <button class="btn" id="btnCsvMoves" type="button">লেনদেনের হিসাব (CSV)</button>
+        <p class="note">হিসাব এই পেজের সেশনেই থাকে। কাজ শেষে ব্যাকআপ ডাউনলোড করে রাখলে পরে রিস্টোর করে ঠিক সেখান থেকেই আবার শুরু করা যাবে। CSV ফাইল Excel বা Google Sheets-এ খোলা যায়।</p>
+      </div>
+
+      <div class="stats" id="stats" aria-label="সারসংক্ষেপ"></div>
+
+      <div class="alert-box" id="alertBox" role="alert">
+        <h2>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+          কম স্টক — আবার অর্ডার দেওয়ার সময় হয়েছে
+        </h2>
+        <ul id="alertList"></ul>
+      </div>
+
+      <div class="layout">
+        <div>
+          <div class="card">
+            <h2>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+              <span id="productFormTitle">নতুন পণ্য যোগ করো</span>
+            </h2>
+            <p class="sub">পণ্যের নাম, দাম আর হাতে থাকা স্টক দিলেই হিসাব শুরু।</p>
+            <div class="form-err" id="productErr"></div>
+            <div class="form-ok" id="productOk"></div>
+            <form id="productForm" novalidate>
+              <div class="field">
+                <label for="pName">পণ্যের নাম <span class="req">*</span></label>
+                <input id="pName" type="text" placeholder="যেমন: মিনিকেট চাল" autocomplete="off" />
+              </div>
+              <div class="grid2">
+                <div class="field">
+                  <label for="pCode">কোড / SKU</label>
+                  <input id="pCode" type="text" placeholder="যেমন: RICE-01" autocomplete="off" />
+                </div>
+                <div class="field">
+                  <label for="pCategory">ক্যাটাগরি</label>
+                  <input id="pCategory" type="text" list="catList" placeholder="যেমন: মুদি" autocomplete="off" />
+                  <datalist id="catList">
+                    <option value="মুদি"></option>
+                    <option value="পানীয়"></option>
+                    <option value="স্ন্যাকস"></option>
+                    <option value="প্রসাধনী"></option>
+                    <option value="স্টেশনারি"></option>
+                    <option value="ওষুধ"></option>
+                    <option value="ইলেকট্রনিক্স"></option>
+                    <option value="পোশাক"></option>
+                    <option value="গৃহস্থালি"></option>
+                    <option value="অন্যান্য"></option>
+                  </datalist>
+                </div>
+              </div>
+              <div class="grid2">
+                <div class="field">
+                  <label for="pBuy">ক্রয়মূল্য (৳) <span class="req">*</span></label>
+                  <input id="pBuy" type="number" inputmode="decimal" min="0" step="any" placeholder="০" />
+                </div>
+                <div class="field">
+                  <label for="pSell">বিক্রয়মূল্য (৳) <span class="req">*</span></label>
+                  <input id="pSell" type="number" inputmode="decimal" min="0" step="any" placeholder="০" />
+                </div>
+              </div>
+              <div class="grid2">
+                <div class="field">
+                  <label for="pStock">বর্তমান স্টক</label>
+                  <input id="pStock" type="number" inputmode="decimal" min="0" step="any" placeholder="০" />
+                </div>
+                <div class="field">
+                  <label for="pUnit">একক</label>
+                  <select id="pUnit">
+                    <option value="পিস">পিস</option>
+                    <option value="প্যাকেট">প্যাকেট</option>
+                    <option value="বোতল">বোতল</option>
+                    <option value="কেজি">কেজি</option>
+                    <option value="গ্রাম">গ্রাম</option>
+                    <option value="লিটার">লিটার</option>
+                    <option value="বস্তা">বস্তা</option>
+                    <option value="ডজন">ডজন</option>
+                    <option value="বক্স">বক্স</option>
+                    <option value="পাতা">পাতা</option>
+                    <option value="জোড়া">জোড়া</option>
+                  </select>
+                </div>
+              </div>
+              <div class="grid2">
+                <div class="field">
+                  <label for="pReorder">কম স্টকের সীমা</label>
+                  <input id="pReorder" type="number" inputmode="decimal" min="0" step="any" placeholder="৫" />
+                  <p class="hint">স্টক এর নিচে নামলেই সতর্কতা দেখাবে।</p>
+                </div>
+                <div class="field">
+                  <label for="pSupplier">সরবরাহকারী</label>
+                  <input id="pSupplier" type="text" placeholder="যেমন: রহিম ট্রেডার্স" autocomplete="off" />
+                </div>
+              </div>
+              <button class="btn primary" id="productSubmit" type="submit" style="width:100%; justify-content:center;">পণ্য যোগ করো</button>
+              <button class="btn" id="productCancelEdit" type="button" style="width:100%; justify-content:center; margin-top:8px; display:none;">সম্পাদনা বাতিল</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h2>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>
+              স্টক লেনদেন রেকর্ড করো
+            </h2>
+            <p class="sub">বিক্রি করলে স্টক কমবে, ক্রয় করলে বাড়বে — মুনাফা নিজে নিজে হিসাব হবে।</p>
+            <div class="form-err" id="moveErr"></div>
+            <div class="form-ok" id="moveOk"></div>
+            <form id="moveForm" novalidate>
+              <div class="field">
+                <label for="mProduct">পণ্য <span class="req">*</span></label>
+                <select id="mProduct"></select>
+              </div>
+              <div class="stock-now-line" id="stockNowLine"></div>
+              <div class="grid2">
+                <div class="field">
+                  <label for="mType">লেনদেনের ধরন</label>
+                  <select id="mType">
+                    <option value="বিক্রি">বিক্রি</option>
+                    <option value="ক্রয়">ক্রয় (স্টক আনা)</option>
+                    <option value="সমন্বয়">সমন্বয় (নষ্ট / ফেরত)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="mQty">পরিমাণ <span class="req">*</span></label>
+                  <input id="mQty" type="number" inputmode="decimal" step="any" placeholder="০" />
+                </div>
+              </div>
+              <div class="grid2">
+                <div class="field">
+                  <label for="mDate">তারিখ</label>
+                  <input id="mDate" type="date" />
+                </div>
+                <div class="field">
+                  <label for="mNote">নোট</label>
+                  <input id="mNote" type="text" placeholder="ঐচ্ছিক" autocomplete="off" />
+                </div>
+              </div>
+              <p class="hint" style="color:var(--muted); font-size:.85rem; margin:0 0 12px;">সমন্বয়ের ক্ষেত্রে স্টক কমাতে ঋণাত্মক সংখ্যা দাও (যেমন: -২), বাড়াতে ধনাত্মক।</p>
+              <button class="btn primary" type="submit" style="width:100%; justify-content:center;">লেনদেন সেভ করো</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h10"/></svg>
+            পণ্যের তালিকা ও স্টক
+          </h2>
+          <p class="sub" id="listSummary">কোনো পণ্য যোগ করা হয়নি।</p>
+          <div class="toolbar">
+            <div class="search"><input id="qSearch" type="search" placeholder="নাম, কোড বা সরবরাহকারী দিয়ে খোঁজো…" aria-label="পণ্য খোঁজো" /></div>
+            <div class="f"><select id="qCategory" aria-label="ক্যাটাগরি ফিল্টার"><option value="">সব ক্যাটাগরি</option></select></div>
+            <div class="f"><select id="qStock" aria-label="স্টক ফিল্টার">
+              <option value="">সব স্টক</option>
+              <option value="low">শুধু কম স্টক</option>
+              <option value="out">শুধু স্টক শেষ</option>
+              <option value="ok">শুধু পর্যাপ্ত স্টক</option>
+            </select></div>
+            <div class="f"><select id="qSort" aria-label="সাজানো">
+              <option value="name">নাম অনুযায়ী</option>
+              <option value="stockAsc">স্টক: কম থেকে বেশি</option>
+              <option value="stockDesc">স্টক: বেশি থেকে কম</option>
+              <option value="valueDesc">স্টকের মূল্য: বেশি আগে</option>
+            </select></div>
+          </div>
+          <div class="plist" id="plist"></div>
+          <div class="empty" id="emptyState">
+            <p class="big">এখনো কোনো পণ্য যোগ করা হয়নি</p>
+            <p>বাম পাশের ফর্মে প্রথম পণ্যটা যোগ করো, অথবা ডেমো ডেটা দিয়ে অ্যাপটা ঘুরে দেখো — ডেমো পণ্যগুলো পরে মুছে নিজের দোকানের পণ্য যোগ করা যাবে।</p>
+            <button class="btn primary" id="btnDemo" type="button" style="margin-top:10px;">ডেমো ডেটা লোড করো</button>
+          </div>
+        </div>
+      </div>
+
+      <section class="block">
+        <h2>রিপোর্ট</h2>
+        <div class="report-grid">
+          <div class="card" style="margin-top:0;">
+            <h2>ক্যাটাগরি অনুযায়ী স্টকের মূল্য</h2>
+            <p class="sub">ক্রয়মূল্য ধরে হিসাব করা।</p>
+            <div id="catReport"><p style="color:var(--muted); margin:0;">পণ্য যোগ করলেই এখানে ক্যাটাগরি অনুযায়ী হিসাব দেখা যাবে।</p></div>
+          </div>
+          <div class="card" style="margin-top:0;">
+            <h2>ক্রয়–বিক্রির সারসংক্ষেপ</h2>
+            <p class="sub">রেকর্ড করা সব লেনদেন থেকে।</p>
+            <ul class="sumlist" id="sumList"></ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="block">
+        <h2>লেনদেনের ইতিহাস</h2>
+        <div class="hlist" id="hlist"></div>
+        <div class="empty" id="historyEmpty">
+          <p class="big">এখনো কোনো লেনদেন রেকর্ড হয়নি</p>
+          <p>ক্রয় বা বিক্রি রেকর্ড করলেই এখানে তারিখসহ পুরো ইতিহাস জমা হবে।</p>
+        </div>
+      </section>
+
+      <footer>দোকানের স্টক হিসাব — ছোট দোকানের প্রতিদিনের স্টক, ক্রয়–বিক্রি ও মুনাফার হিসাব রাখার জন্য।</footer>
+    </div>
+
+    <div class="modal-veil" id="modalVeil">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <h3 id="modalTitle">নিশ্চিত করো</h3>
+        <p id="modalText"></p>
+        <div class="row">
+          <button class="btn" id="modalCancel" type="button">বাতিল</button>
+          <button class="btn danger" id="modalOk" type="button">মুছে ফেলো</button>
+        </div>
+      </div>
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+
+    <script>
+      "use strict";
+      /* ---------------- State (in-memory for this session) ---------------- */
+      var products = [];
+      var movements = [];
+      var nextProductId = 1;
+      var nextMoveId = 1;
+      var editingId = null;
+
+      var BN = "০১২৩৪৫৬৭৮৯";
+      function bn(str) { return String(str).replace(/[0-9]/g, function (d) { return BN[+d]; }); }
+      function fmtNum(n) {
+        var neg = n < 0; n = Math.abs(n);
+        var rounded = Math.round(n * 100) / 100;
+        var parts = String(rounded).split(".");
+        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+        var s = parts.join(".");
+        return (neg ? "-" : "") + bn(s);
+      }
+      function money(n) { return "৳" + fmtNum(n); }
+      function todayStr() {
+        var d = new Date();
+        var m = String(d.getMonth() + 1).padStart(2, "0");
+        var day = String(d.getDate()).padStart(2, "0");
+        return d.getFullYear() + "-" + m + "-" + day;
+      }
+      function fmtDate(iso) {
+        if (!iso) return "";
+        var p = iso.split("-");
+        if (p.length !== 3) return bn(iso);
+        var months = ["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"];
+        return bn(p[2]) + " " + months[+p[1] - 1] + " " + bn(p[0]);
+      }
+      function esc(s) {
+        return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+      }
+      function $(id) { return document.getElementById(id); }
+      function num(v) { var n = parseFloat(v); return isNaN(n) ? 0 : n; }
+
+      var toastTimer = null;
+      function toast(msg) {
+        var t = $("toast"); t.textContent = msg; t.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2600);
+      }
+      function showMsg(errId, okId, errMsg, okMsg) {
+        var e = $(errId), o = $(okId);
+        e.textContent = errMsg || ""; e.classList.toggle("show", !!errMsg);
+        o.textContent = okMsg || ""; o.classList.toggle("show", !!okMsg);
+      }
+
+      /* ---------------- Confirm modal ---------------- */
+      var modalCb = null;
+      function askConfirm(title, text, okLabel, cb) {
+        $("modalTitle").textContent = title;
+        $("modalText").textContent = text;
+        $("modalOk").textContent = okLabel;
+        modalCb = cb;
+        $("modalVeil").classList.add("show");
+      }
+      $("modalCancel").addEventListener("click", function () { $("modalVeil").classList.remove("show"); modalCb = null; });
+      $("modalOk").addEventListener("click", function () {
+        $("modalVeil").classList.remove("show");
+        if (modalCb) { var cb = modalCb; modalCb = null; cb(); }
+      });
+
+      /* ---------------- Derived helpers ---------------- */
+      function findProduct(id) {
+        for (var i = 0; i < products.length; i++) if (products[i].id === id) return products[i];
+        return null;
+      }
+      function stockState(p) {
+        if (p.stock <= 0) return "out";
+        if (p.stock <= p.reorder) return "low";
+        return "ok";
+      }
+      function totals() {
+        var t = { count: 0, qty: 0, buyValue: 0, sellValue: 0, low: 0, out: 0,
+                  buyQty: 0, buyAmt: 0, saleQty: 0, saleAmt: 0, saleProfit: 0, moves: movements.length };
+        products.forEach(function (p) {
+          t.count++; t.qty += p.stock;
+          t.buyValue += p.stock * p.buyPrice;
+          t.sellValue += p.stock * p.sellPrice;
+          var st = stockState(p);
+          if (st === "low") t.low++;
+          if (st === "out") t.out++;
+        });
+        movements.forEach(function (m) {
+          if (m.type === "ক্রয়") { t.buyQty += m.qty; t.buyAmt += m.qty * m.price; }
+          if (m.type === "বিক্রি") { t.saleQty += m.qty; t.saleAmt += m.qty * m.price; t.saleProfit += m.qty * (m.price - m.cost); }
+        });
+        return t;
+      }
+
+      /* ---------------- Rendering ---------------- */
+      function renderStats() {
+        var t = totals();
+        var cards = [
+          { cls: "", k: "মোট পণ্য", v: bn(t.count) + "টি", s: "মোট স্টক পরিমাণ " + fmtNum(t.qty) },
+          { cls: "", k: "স্টকের ক্রয়মূল্য", v: money(t.buyValue), s: "হাতে থাকা সব পণ্যের কেনা দাম" },
+          { cls: "blue", k: "বিক্রি হলে পাওয়া যাবে", v: money(t.sellValue), s: "বিক্রয়মূল্য ধরে হিসাব" },
+          { cls: "gold", k: "সম্ভাব্য মুনাফা (স্টক থেকে)", v: money(t.sellValue - t.buyValue), s: "কম স্টক " + bn(t.low) + "টি · স্টক শেষ " + bn(t.out) + "টি" }
+        ];
+        $("stats").innerHTML = cards.map(function (c) {
+          return '<div class="stat ' + c.cls + '"><p class="k">' + c.k + '</p><p class="v">' + c.v + '</p><p class="s">' + c.s + "</p></div>";
+        }).join("");
+      }
+
+      function renderAlerts() {
+        var bad = products.filter(function (p) { return stockState(p) !== "ok"; });
+        bad.sort(function (a, b) { return a.stock - b.stock; });
+        var box = $("alertBox");
+        if (!bad.length) { box.classList.remove("show"); $("alertList").innerHTML = ""; return; }
+        box.classList.add("show");
+        $("alertList").innerHTML = bad.map(function (p) {
+          var st = stockState(p);
+          var now = st === "out"
+            ? '<span class="out">স্টক শেষ</span>'
+            : 'বাকি আছে <span class="stock-now">' + fmtNum(p.stock) + " " + esc(p.unit) + "</span>";
+          return "<li><span><b>" + esc(p.name) + "</b> — " + now +
+            ' <span style="color:var(--muted)">(সীমা: ' + fmtNum(p.reorder) + " " + esc(p.unit) + ")</span></span>" +
+            '<button class="btn small" type="button" data-buy="' + p.id + '">ক্রয় রেকর্ড করো</button></li>';
+        }).join("");
+        Array.prototype.forEach.call(document.querySelectorAll("[data-buy]"), function (b) {
+          b.addEventListener("click", function () {
+            var id = +b.getAttribute("data-buy");
+            $("mProduct").value = String(id);
+            $("mType").value = "ক্রয়";
+            updateStockNow();
+            $("mQty").focus();
+            window.scrollTo({ top: $("moveForm").getBoundingClientRect().top + window.scrollY - 90, behavior: "smooth" });
+          });
+        });
+      }
+
+      function renderCategoryFilter() {
+        var sel = $("qCategory");
+        var cur = sel.value;
+        var cats = [];
+        products.forEach(function (p) { if (p.category && cats.indexOf(p.category) === -1) cats.push(p.category); });
+        cats.sort();
+        sel.innerHTML = '<option value="">সব ক্যাটাগরি</option>' + cats.map(function (c) {
+          return '<option value="' + esc(c) + '">' + esc(c) + "</option>";
+        }).join("");
+        if (cats.indexOf(cur) !== -1) sel.value = cur;
+      }
+
+      function renderProducts() {
+        renderCategoryFilter();
+        var q = $("qSearch").value.trim().toLowerCase();
+        var cat = $("qCategory").value;
+        var stockF = $("qStock").value;
+        var sort = $("qSort").value;
+        var list = products.filter(function (p) {
+          if (q) {
+            var hay = (p.name + " " + (p.code || "") + " " + (p.supplier || "") + " " + (p.category || "")).toLowerCase();
+            if (hay.indexOf(q) === -1) return false;
+          }
+          if (cat && p.category !== cat) return false;
+          if (stockF && stockState(p) !== stockF) return false;
+          return true;
+        });
+        list.sort(function (a, b) {
+          if (sort === "stockAsc") return a.stock - b.stock;
+          if (sort === "stockDesc") return b.stock - a.stock;
+          if (sort === "valueDesc") return b.stock * b.buyPrice - a.stock * a.buyPrice;
+          return a.name.localeCompare(b.name, "bn");
+        });
+
+        $("emptyState").style.display = products.length ? "none" : "block";
+        $("listSummary").textContent = products.length
+          ? "মোট " + bn(products.length) + "টি পণ্য · দেখানো হচ্ছে " + bn(list.length) + "টি"
+          : "কোনো পণ্য যোগ করা হয়নি।";
+
+        if (products.length && !list.length) {
+          $("plist").innerHTML = '<div class="empty"><p class="big">খোঁজের সাথে মিলে এমন পণ্য পাওয়া যায়নি</p><p>অন্য নামে খুঁজে দেখো অথবা ফিল্টার বদলাও।</p></div>';
+          return;
+        }
+        $("plist").innerHTML = list.map(function (p) {
+          var st = stockState(p);
+          var badge = st === "out" ? '<span class="badge out">স্টক শেষ</span>'
+            : st === "low" ? '<span class="badge low">কম স্টক</span>'
+            : '<span class="badge ok">পর্যাপ্ত স্টক</span>';
+          var pct = p.reorder > 0 ? Math.max(0, Math.min(100, (p.stock / (p.reorder * 3)) * 100)) : (p.stock > 0 ? 100 : 0);
+          var barCls = st === "out" ? "bad" : st === "low" ? "warn" : "";
+          return '<article class="pitem ' + (st === "ok" ? "" : st) + '">' +
+            '<div class="top"><span><span class="name">' + esc(p.name) + "</span>" +
+            (p.code ? ' <span class="code">কোড: ' + esc(p.code) + "</span>" : "") + "</span>" +
+            "<span>" + (p.category ? '<span class="badge cat">' + esc(p.category) + "</span> " : "") + badge + "</span></div>" +
+            '<div class="bar" aria-hidden="true"><i class="' + barCls + '" style="width:' + pct + '%"></i></div>' +
+            '<div class="stockline"><span class="stockbig">স্টক: ' + fmtNum(p.stock) + " " + esc(p.unit) + "</span>" +
+            '<span style="color:var(--muted); font-size:.9rem;">স্টকের ক্রয়মূল্য <b style="color:var(--ink)">' + money(p.stock * p.buyPrice) + "</b></span></div>" +
+            '<div class="nums"><span>ক্রয়মূল্য <b>' + money(p.buyPrice) + "</b></span>" +
+            "<span>বিক্রয়মূল্য <b>" + money(p.sellPrice) + "</b></span>" +
+            "<span>প্রতি " + esc(p.unit) + " মুনাফা <b>" + money(p.sellPrice - p.buyPrice) + "</b></span>" +
+            (p.supplier ? "<span>সরবরাহকারী <b>" + esc(p.supplier) + "</b></span>" : "") + "</div>" +
+            '<div class="actions">' +
+            '<button class="btn small" type="button" data-sell="' + p.id + '">বিক্রি</button>' +
+            '<button class="btn small" type="button" data-restock="' + p.id + '">ক্রয়</button>' +
+            '<button class="btn small" type="button" data-edit="' + p.id + '">সম্পাদনা</button>' +
+            '<button class="btn small danger-ghost" type="button" data-del="' + p.id + '">মুছো</button>' +
+            "</div></article>";
+        }).join("");
+
+        Array.prototype.forEach.call(document.querySelectorAll("[data-sell],[data-restock]"), function (b) {
+          b.addEventListener("click", function () {
+            var isSell = b.hasAttribute("data-sell");
+            var id = +(b.getAttribute("data-sell") || b.getAttribute("data-restock"));
+            $("mProduct").value = String(id);
+            $("mType").value = isSell ? "বিক্রি" : "ক্রয়";
+            updateStockNow();
+            $("mQty").focus();
+            window.scrollTo({ top: $("moveForm").getBoundingClientRect().top + window.scrollY - 90, behavior: "smooth" });
+          });
+        });
+        Array.prototype.forEach.call(document.querySelectorAll("[data-edit]"), function (b) {
+          b.addEventListener("click", function () { startEdit(+b.getAttribute("data-edit")); });
+        });
+        Array.prototype.forEach.call(document.querySelectorAll("[data-del]"), function (b) {
+          b.addEventListener("click", function () {
+            var p = findProduct(+b.getAttribute("data-del"));
+            if (!p) return;
+            askConfirm("পণ্য মুছে ফেলবে?", "“" + p.name + "” তালিকা থেকে মুছে যাবে। এর আগের লেনদেনের রেকর্ড ইতিহাসে থেকে যাবে।", "মুছে ফেলো", function () {
+              products = products.filter(function (x) { return x.id !== p.id; });
+              if (editingId === p.id) cancelEdit();
+              renderAll();
+              toast("পণ্য মোছা হয়েছে");
+            });
+          });
+        });
+      }
+
+      function renderMoveOptions() {
+        var sel = $("mProduct");
+        var cur = sel.value;
+        if (!products.length) {
+          sel.innerHTML = '<option value="">আগে পণ্য যোগ করো</option>';
+        } else {
+          var sorted = products.slice().sort(function (a, b) { return a.name.localeCompare(b.name, "bn"); });
+          sel.innerHTML = sorted.map(function (p) {
+            return '<option value="' + p.id + '">' + esc(p.name) + " (স্টক: " + fmtNum(p.stock) + " " + esc(p.unit) + ")</option>";
+          }).join("");
+          if (findProduct(+cur)) sel.value = cur;
+        }
+        updateStockNow();
+      }
+      function updateStockNow() {
+        var p = findProduct(+$("mProduct").value);
+        var line = $("stockNowLine");
+        if (!p) { line.classList.remove("show"); line.textContent = ""; return; }
+        line.classList.add("show");
+        line.innerHTML = "বর্তমান স্টক: <b>" + fmtNum(p.stock) + " " + esc(p.unit) + "</b> · ক্রয়মূল্য " + money(p.buyPrice) + " · বিক্রয়মূল্য " + money(p.sellPrice);
+      }
+
+      function renderHistory() {
+        var sorted = movements.slice().sort(function (a, b) {
+          if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+          return b.id - a.id;
+        });
+        $("historyEmpty").style.display = movements.length ? "none" : "block";
+        $("hlist").innerHTML = sorted.map(function (m) {
+          var badgeCls = m.type === "বিক্রি" ? "sale" : m.type === "ক্রয়" ? "buy" : "adj";
+          var amt = m.qty * m.price;
+          var profit = m.type === "বিক্রি" ? m.qty * (m.price - m.cost) : 0;
+          return '<div class="hitem"><span class="d">' + fmtDate(m.date) + "</span>" +
+            '<span class="badge ' + badgeCls + '">' + m.type + "</span>" +
+            '<span class="p">' + esc(m.productName) + "</span>" +
+            "<span>" + fmtNum(m.qty) + " " + esc(m.unit) + " × " + money(m.price) + "</span>" +
+            (profit ? '<span class="profit">মুনাফা ' + money(profit) + "</span>" : "") +
+            '<span class="amt">' + money(amt) + "</span>" +
+            '<button class="icon-btn" type="button" data-del-move="' + m.id + '" aria-label="লেনদেন মোছো">মোছো</button>' +
+            (m.note ? '<span class="note">নোট: ' + esc(m.note) + "</span>" : "") + "</div>";
+        }).join("");
+        Array.prototype.forEach.call(document.querySelectorAll("[data-del-move]"), function (b) {
+          b.addEventListener("click", function () {
+            var m = null;
+            movements.forEach(function (x) { if (x.id === +b.getAttribute("data-del-move")) m = x; });
+            if (!m) return;
+            askConfirm("লেনদেন মুছে ফেলবে?", "এই " + m.type + " রেকর্ডটা মুছলে পণ্যের স্টক আগের অবস্থায় ফিরে যাবে।", "মুছে ফেলো", function () {
+              var p = findProduct(m.productId);
+              if (p) {
+                if (m.type === "ক্রয়") p.stock -= m.qty;
+                else if (m.type === "বিক্রি") p.stock += m.qty;
+                else p.stock -= m.qty;
+                if (p.stock < 0) p.stock = 0;
+              }
+              movements = movements.filter(function (x) { return x.id !== m.id; });
+              renderAll();
+              toast("লেনদেন মোছা হয়েছে, স্টক ঠিক করা হয়েছে");
+            });
+          });
+        });
+      }
+
+      function renderReport() {
+        var t = totals();
+        var byCat = {};
+        products.forEach(function (p) {
+          var c = p.category || "অন্যান্য";
+          if (!byCat[c]) byCat[c] = 0;
+          byCat[c] += p.stock * p.buyPrice;
+        });
+        var cats = Object.keys(byCat).sort(function (a, b) { return byCat[b] - byCat[a]; });
+        var max = cats.length ? byCat[cats[0]] : 0;
+        $("catReport").innerHTML = cats.length ? cats.map(function (c) {
+          var pct = max > 0 ? Math.max(2, (byCat[c] / max) * 100) : 0;
+          return '<div class="catrow"><div class="r"><span>' + esc(c) + "</span><b>" + money(byCat[c]) + '</b></div>' +
+            '<div class="bar"><i style="width:' + pct + '%"></i></div></div>';
+        }).join("") : '<p style="color:var(--muted); margin:0;">পণ্য যোগ করলেই এখানে ক্যাটাগরি অনুযায়ী হিসাব দেখা যাবে।</p>';
+
+        var rows = [
+          ["মোট ক্রয়", fmtNum(t.buyQty) + " একক · " + money(t.buyAmt)],
+          ["মোট বিক্রি", fmtNum(t.saleQty) + " একক · " + money(t.saleAmt)],
+          ["বিক্রি থেকে মুনাফা", money(t.saleProfit)],
+          ["মোট লেনদেন রেকর্ড", bn(t.moves) + "টি"],
+          ["স্টকে সম্ভাব্য মুনাফা", money(t.sellValue - t.buyValue)]
+        ];
+        $("sumList").innerHTML = rows.map(function (r) {
+          return "<li><span>" + r[0] + '</span><span class="v">' + r[1] + "</span></li>";
+        }).join("");
+      }
+
+      function renderAll() {
+        renderStats();
+        renderAlerts();
+        renderProducts();
+        renderMoveOptions();
+        renderHistory();
+        renderReport();
+      }
+
+      /* ---------------- Product form ---------------- */
+      function startEdit(id) {
+        var p = findProduct(id);
+        if (!p) return;
+        editingId = id;
+        $("pName").value = p.name;
+        $("pCode").value = p.code || "";
+        $("pCategory").value = p.category || "";
+        $("pBuy").value = p.buyPrice;
+        $("pSell").value = p.sellPrice;
+        $("pStock").value = p.stock;
+        $("pUnit").value = p.unit;
+        $("pReorder").value = p.reorder;
+        $("pSupplier").value = p.supplier || "";
+        $("pStock").disabled = true;
+        $("productFormTitle").textContent = "পণ্য সম্পাদনা করো";
+        $("productSubmit").textContent = "পরিবর্তন সেভ করো";
+        $("productCancelEdit").style.display = "block";
+        showMsg("productErr", "productOk", "", "সম্পাদনার সময় স্টক বদলানো যাবে না — স্টক বদলাতে লেনদেন রেকর্ড করো।");
+        window.scrollTo({ top: $("productForm").getBoundingClientRect().top + window.scrollY - 90, behavior: "smooth" });
+      }
+      function cancelEdit() {
+        editingId = null;
+        $("productForm").reset();
+        $("pStock").disabled = false;
+        $("productFormTitle").textContent = "নতুন পণ্য যোগ করো";
+        $("productSubmit").textContent = "পণ্য যোগ করো";
+        $("productCancelEdit").style.display = "none";
+        showMsg("productErr", "productOk", "", "");
+      }
+      $("productCancelEdit").addEventListener("click", cancelEdit);
+
+      $("productForm").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var name = $("pName").value.trim();
+        var buy = num($("pBuy").value), sell = num($("pSell").value);
+        if (!name) { showMsg("productErr", "productOk", "পণ্যের নাম দেওয়া জরুরি।", ""); return; }
+        if ($("pBuy").value === "" || $("pSell").value === "") { showMsg("productErr", "productOk", "ক্রয়মূল্য আর বিক্রয়মূল্য দুটোই দাও।", ""); return; }
+        var dup = products.filter(function (p) { return p.name === name && p.id !== editingId; })[0];
+        if (dup) { showMsg("productErr", "productOk", "এই নামে আগেই একটি পণ্য আছে — সেটাই সম্পাদনা করো।", ""); return; }
+        var data = {
+          name: name,
+          code: $("pCode").value.trim(),
+          category: $("pCategory").value.trim() || "অন্যান্য",
+          buyPrice: buy, sellPrice: sell,
+          unit: $("pUnit").value,
+          reorder: Math.max(0, num($("pReorder").value)),
+          supplier: $("pSupplier").value.trim()
+        };
+        if (editingId) {
+          var p = findProduct(editingId);
+          Object.keys(data).forEach(function (k) { p[k] = data[k]; });
+          movements.forEach(function (m) { if (m.productId === p.id) { m.productName = p.name; m.unit = p.unit; } });
+          cancelEdit();
+          renderAll();
+          showMsg("productErr", "productOk", "", "");
+          toast("পণ্যের তথ্য আপডেট হয়েছে");
+        } else {
+          data.id = nextProductId++;
+          data.stock = Math.max(0, num($("pStock").value));
+          products.push(data);
+          $("productForm").reset();
+          renderAll();
+          toast("“" + name + "” যোগ হয়েছে");
+        }
+      });
+
+      /* ---------------- Movement form ---------------- */
+      $("mProduct").addEventListener("change", updateStockNow);
+      $("mDate").value = todayStr();
+
+      $("moveForm").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var p = findProduct(+$("mProduct").value);
+        var type = $("mType").value;
+        var qty = num($("mQty").value);
+        var date = $("mDate").value || todayStr();
+        if (!p) { showMsg("moveErr", "moveOk", "আগে অন্তত একটি পণ্য যোগ করো, তারপর লেনদেন রেকর্ড করা যাবে।", ""); return; }
+        if ($("mQty").value === "" || qty === 0) { showMsg("moveErr", "moveOk", "পরিমাণ দাও — শূন্য হলে লেনদেন হবে না।", ""); return; }
+        if (type !== "সমন্বয়" && qty < 0) { showMsg("moveErr", "moveOk", "ক্রয় বা বিক্রির পরিমাণ ঋণাত্মক হতে পারে না।", ""); return; }
+        if (type === "বিক্রি" && qty > p.stock) {
+          showMsg("moveErr", "moveOk", "স্টকে মাত্র " + fmtNum(p.stock) + " " + p.unit + " আছে — এর বেশি বিক্রি রেকর্ড করা যাবে না।", "");
+          return;
+        }
+        if (type === "সমন্বয়" && p.stock + qty < 0) {
+          showMsg("moveErr", "moveOk", "সমন্বয়ের পর স্টক ঋণাত্মক হয়ে যাবে — পরিমাণ ঠিক করো।", "");
+          return;
+        }
+        var price = type === "ক্রয়" ? p.buyPrice : p.sellPrice;
+        if (type === "সমন্বয়") price = p.buyPrice;
+        movements.push({
+          id: nextMoveId++, date: date, productId: p.id, productName: p.name,
+          type: type, qty: qty, price: price, cost: p.buyPrice, unit: p.unit,
+          note: $("mNote").value.trim()
+        });
+        if (type === "ক্রয়") p.stock += qty;
+        else if (type === "বিক্রি") p.stock -= qty;
+        else p.stock += qty;
+        $("mQty").value = ""; $("mNote").value = "";
+        renderAll();
+        var msg = type === "বিক্রি"
+          ? "বিক্রি রেকর্ড হয়েছে — মুনাফা " + money(qty * (p.sellPrice - p.buyPrice))
+          : type === "ক্রয়" ? "ক্রয় রেকর্ড হয়েছে — স্টক বেড়েছে" : "সমন্বয় রেকর্ড হয়েছে";
+        showMsg("moveErr", "moveOk", "", msg);
+        toast(msg);
+      });
+
+      /* ---------------- Filters ---------------- */
+      ["qSearch", "qCategory", "qStock", "qSort"].forEach(function (id) {
+        $(id).addEventListener("input", renderProducts);
+        $(id).addEventListener("change", renderProducts);
+      });
+
+      /* ---------------- Demo data ---------------- */
+      $("btnDemo").addEventListener("click", function () {
+        var demo = [
+          { name: "মিনিকেট চাল", code: "RICE-01", category: "মুদি", unit: "কেজি", buyPrice: 62, sellPrice: 70, stock: 50, reorder: 20, supplier: "রহিম ট্রেডার্স" },
+          { name: "সয়াবিন তেল", code: "OIL-01", category: "মুদি", unit: "লিটার", buyPrice: 165, sellPrice: 185, stock: 12, reorder: 10, supplier: "রহিম ট্রেডার্স" },
+          { name: "চিনি", code: "SUG-01", category: "মুদি", unit: "কেজি", buyPrice: 118, sellPrice: 130, stock: 18, reorder: 10, supplier: "করিম এন্টারপ্রাইজ" },
+          { name: "মসুর ডাল", code: "DAL-01", category: "মুদি", unit: "কেজি", buyPrice: 125, sellPrice: 140, stock: 8, reorder: 10, supplier: "করিম এন্টারপ্রাইজ" },
+          { name: "লাক্স সাবান", code: "SOAP-01", category: "প্রসাধনী", unit: "পিস", buyPrice: 38, sellPrice: 45, stock: 40, reorder: 12, supplier: "ইউনিলিভার পরিবেশক" },
+          { name: "কোকা-কোলা ১ লিটার", code: "DRK-01", category: "পানীয়", unit: "বোতল", buyPrice: 55, sellPrice: 70, stock: 20, reorder: 8, supplier: "পানীয় পরিবেশক" },
+          { name: "প্রাণ চানাচুর", code: "SNK-01", category: "স্ন্যাকস", unit: "প্যাকেট", buyPrice: 18, sellPrice: 25, stock: 5, reorder: 15, supplier: "প্রাণ পরিবেশক" },
+          { name: "প্যারাসিটামল (পাতা)", code: "MED-01", category: "ওষুধ", unit: "পাতা", buyPrice: 12, sellPrice: 15, stock: 0, reorder: 10, supplier: "ফার্মা সাপ্লাই" }
+        ];
+        demo.forEach(function (d) { d.id = nextProductId++; products.push(d); });
+        function seedMove(name, type, qty, note) {
+          var p = null;
+          products.forEach(function (x) { if (x.name === name) p = x; });
+          if (!p) return;
+          movements.push({ id: nextMoveId++, date: todayStr(), productId: p.id, productName: p.name, type: type, qty: qty, price: type === "ক্রয়" ? p.buyPrice : p.sellPrice, cost: p.buyPrice, unit: p.unit, note: note || "" });
+          if (type === "ক্রয়") p.stock += qty; else if (type === "বিক্রি") p.stock -= qty;
+        }
+        seedMove("মিনিকেট চাল", "বিক্রি", 5, "ডেমো লেনদেন");
+        seedMove("সয়াবিন তেল", "ক্রয়", 12, "ডেমো লেনদেন");
+        seedMove("লাক্স সাবান", "বিক্রি", 4, "ডেমো লেনদেন");
+        renderAll();
+        toast("ডেমো ডেটা লোড হয়েছে — ৮টি পণ্য");
+      });
+
+      /* ---------------- Export / backup ---------------- */
+      function download(filename, text, mime) {
+        var blob = new Blob([text], { type: mime || "text/plain;charset=utf-8" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 800);
+      }
+      function csvCell(v) {
+        v = String(v == null ? "" : v);
+        if (/[",\n]/.test(v)) v = '"' + v.replace(/"/g, '""') + '"';
+        return v;
+      }
+      function toCsv(rows) {
+        return "﻿" + rows.map(function (r) { return r.map(csvCell).join(","); }).join("\r\n");
+      }
+      $("btnCsvProducts").addEventListener("click", function () {
+        if (!products.length) { toast("আগে পণ্য যোগ করো — তালিকা খালি"); return; }
+        var rows = [["পণ্যের নাম", "কোড", "ক্যাটাগরি", "একক", "ক্রয়মূল্য (টাকা)", "বিক্রয়মূল্য (টাকা)", "স্টক", "কম স্টকের সীমা", "স্টকের ক্রয়মূল্য (টাকা)", "সরবরাহকারী"]];
+        products.forEach(function (p) {
+          rows.push([p.name, p.code || "", p.category || "", p.unit, p.buyPrice, p.sellPrice, p.stock, p.reorder, p.stock * p.buyPrice, p.supplier || ""]);
+        });
+        download("dokaan-stock-products.csv", toCsv(rows), "text/csv;charset=utf-8");
+        toast("পণ্যের তালিকা CSV ডাউনলোড হয়েছে");
+      });
+      $("btnCsvMoves").addEventListener("click", function () {
+        if (!movements.length) { toast("কোনো লেনদেন রেকর্ড নেই"); return; }
+        var rows = [["তারিখ", "পণ্য", "ধরন", "পরিমাণ", "একক", "একক দাম (টাকা)", "মোট (টাকা)", "মুনাফা (টাকা)", "নোট"]];
+        movements.slice().sort(function (a, b) { return a.id - b.id; }).forEach(function (m) {
+          rows.push([m.date, m.productName, m.type, m.qty, m.unit, m.price, m.qty * m.price, m.type === "বিক্রি" ? m.qty * (m.price - m.cost) : "", m.note || ""]);
+        });
+        download("dokaan-stock-ledger.csv", toCsv(rows), "text/csv;charset=utf-8");
+        toast("লেনদেনের হিসাব CSV ডাউনলোড হয়েছে");
+      });
+      $("btnBackup").addEventListener("click", function () {
+        var data = { app: "dokaaner-stock-hisab", version: 1, exportedAt: new Date().toISOString(), products: products, movements: movements, nextProductId: nextProductId, nextMoveId: nextMoveId };
+        download("dokaan-stock-backup.json", JSON.stringify(data, null, 2), "application/json");
+        toast("ব্যাকআপ ডাউনলোড হয়েছে");
+      });
+      $("btnRestore").addEventListener("click", function () {
+        var picker = document.createElement("input");
+        picker.type = "file";
+        picker.accept = ".json,application/json";
+        picker.addEventListener("change", function () {
+          var f = picker.files && picker.files[0];
+          if (!f) return;
+          restoreFromFile(f);
+        });
+        picker.click();
+      });
+      function restoreFromFile(f) {
+        var reader = new FileReader();
+        reader.onload = function () {
+          try {
+            var data = JSON.parse(String(reader.result));
+            if (!data || !Array.isArray(data.products) || !Array.isArray(data.movements)) throw new Error("bad");
+            products = data.products;
+            movements = data.movements;
+            nextProductId = data.nextProductId || (products.reduce(function (mx, p) { return Math.max(mx, p.id || 0); }, 0) + 1);
+            nextMoveId = data.nextMoveId || (movements.reduce(function (mx, m) { return Math.max(mx, m.id || 0); }, 0) + 1);
+            cancelEdit();
+            $("mDate").value = todayStr();
+            renderAll();
+            toast("ব্যাকআপ রিস্টোর হয়েছে — " + bn(products.length) + "টি পণ্য");
+          } catch (e) {
+            toast("এই ফাইলটা পড়া যাচ্ছে না — সঠিক ব্যাকআপ ফাইল দাও");
+          }
+        };
+        reader.readAsText(f);
+      }
+
+      renderAll();
+    </script>
+  </body>
+</html>
